@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SmartAl – Login</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="auth-body">
+
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">⚙️</div>
+        <h1>SmartAl</h1>
+        <p>Smart Workflow System for Enhanced<br/>Aluminum Recovery &amp; Sustainable Refinement</p>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com"/>
+          <span class="error-msg" id="loginEmailErr"></span>
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <div class="input-icon-wrap">
+            <input type="password" id="loginPass" placeholder="Enter password"/>
+            <span class="toggle-pass" onclick="togglePass('loginPass',this)">👁</span>
+          </div>
+          <span class="error-msg" id="loginPassErr"></span>
+        </div>
+        <div class="form-group remember-row">
+          <label><input type="checkbox"/> Remember me</label>
+          <a href="#" class="link-sm">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <p class="auth-switch">Don't have an account? <a href="register.html">Register here</a></p>
+      <div class="demo-hint">
+        <strong>Demo Credentials:</strong><br/>
+        Admin → admin@smartal.com / admin123<br/>
+        User &nbsp;→ user@smartal.com / user123
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    seedSampleData();
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass  = document.getElementById('loginPass').value.trim();
+      let ok = true;
+      clearErrors(['loginEmailErr','loginPassErr']);
+
+      if (!email)               { showError('loginEmailErr','Email is required.');       ok=false; }
+      else if (!isValidEmail(email)) { showError('loginEmailErr','Enter a valid email.'); ok=false; }
+      if (!pass)                { showError('loginPassErr','Password is required.');     ok=false; }
+      if (!ok) return;
+
+      const user = getUsers().find(u => u.email===email && u.password===pass);
+      if (!user)                      { showError('loginPassErr','Invalid credentials.');              return; }
+      if (user.status==='pending')    { showError('loginPassErr','Account pending admin approval.');   return; }
+      if (user.status==='rejected')   { showError('loginPassErr','Account rejected by admin.');        return; }
+
+      localStorage.setItem('currentUser', JSON.stringify(user));
+      window.location.href = 'dashboard.html';
+    });
+  </script>
+</body>
+</html>

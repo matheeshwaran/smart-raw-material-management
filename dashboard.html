@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SmartAl – Dashboard</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="dash-body">
+
+<!-- ===== SIDEBAR ===== -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span class="logo-icon">⚙️</span>
+    <span class="brand-text">SmartAl</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" onclick="showSection('dashboard',this)">🏠 Dashboard</a>
+    <a href="#" class="nav-item" onclick="showSection('materials',this)">🪨 Raw Materials</a>
+    <a href="#" class="nav-item" onclick="showSection('prediction',this)">📈 Yield Prediction</a>
+    <a href="#" class="nav-item" onclick="showSection('bayer',this)">🔬 Bayer Process</a>
+    <a href="#" class="nav-item" onclick="showSection('byproducts',this)">♻️ By-products</a>
+    <a href="#" class="nav-item" id="adminNavLink" style="display:none" onclick="showSection('admin',this)">🛡️ Admin Panel</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-outline-sm" onclick="logout()">🚪 Logout</button>
+  </div>
+</div>
+
+<!-- ===== TOPBAR ===== -->
+<div class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()">☰</button>
+  <div class="topbar-title" id="topbarTitle">Dashboard</div>
+  <div class="topbar-user" id="topbarUser"></div>
+</div>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main-content">
+
+  <!-- ── DASHBOARD SECTION ── -->
+  <section id="sec-dashboard" class="section active">
+    <h2 class="section-title">Welcome Back 👋</h2>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="cards-row">
+      <div class="card" id="userInfoCard"></div>
+      <div class="card">
+        <h3 class="card-title">Recent Activity</h3>
+        <ul class="activity-list" id="activityList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RAW MATERIALS ── -->
+  <section id="sec-materials" class="section">
+    <h2 class="section-title">🪨 Raw Material Management</h2>
+    <div class="card">
+      <h3 class="card-title">Add New Material</h3>
+      <div class="form-inline">
+        <div class="form-group">
+          <label>Material Name</label>
+          <input type="text" id="matName" placeholder="e.g. Bauxite Ore"/>
+          <span class="error-msg" id="matNameErr"></span>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="matType">
+            <option value="Primary">Primary</option>
+            <option value="Chemical">Chemical</option>
+            <option value="Secondary">Secondary</option>
+            <option value="Recycled">Recycled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="number" id="matQty" placeholder="e.g. 500" min="1"/>
+          <span class="error-msg" id="matQtyErr"></span>
+        </div>
+        <div class="form-group">
+          <label>Unit</label>
+          <select id="matUnit">
+            <option>kg</option>
+            <option>L</option>
+            <option>tonnes</option>
+            <option>units</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addMaterial()">+ Add Material</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Materials Inventory</h3>
+      <div class="table-wrap">
+        <table class="data-table" id="materialsTable">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Type</th><th>Quantity</th><th>Added By</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody id="materialsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── YIELD PREDICTION ── -->
+  <section id="sec-prediction" class="section">
+    <h2 class="section-title">📈 Aluminum Yield Prediction</h2>
+    <div class="cards-row">
+      <div class="card" style="flex:1">
+        <h3 class="card-title">Input Parameters</h3>
+        <div class="form-group">
+          <label>Select Raw Material</label>
+          <select id="predMaterial"></select>
+        </div>
+        <div class="form-group">
+          <label>Process Efficiency (%)</label>
+          <input type="range" id="predEff" min="10" max="95" value="65" oninput="document.getElementById('predEffVal').textContent=this.value+'%'"/>
+          <span id="predEffVal" class="range-label">65%</span>
+        </div>
+        <div class="form-group">
+          <label>Alumina Content in Bauxite (%)</label>
+          <input type="range" id="predAlumina" min="20" max="60" value="40" oninput="document.getElementById('predAluminaVal').textContent=this.value+'%'"/>
+          <span id="predAluminaVal" class="range-label">40%</span>
+        </div>
+        <div class="form-group">
+          <label>Recovery Loss Factor (%)</label>
+          <input type="range" id="predLoss" min="1" max="20" value="8" oninput="document.getElementById('predLossVal').textContent=this.value+'%'"/>
+          <span id="predLossVal" class="range-label">8%</span>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="calcYield()">🔢 Calculate Yield</button>
+      </div>
+      <div class="card" style="flex:1" id="yieldResultCard">
+        <h3 class="card-title">Prediction Results</h3>
+        <div id="yieldResult" class="yield-placeholder">Set parameters and click Calculate →</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── BAYER PROCESS ── -->
+  <section id="sec-bayer" class="section">
+    <h2 class="section-title">🔬 Bayer Process Simulation</h2>
+    <div class="card">
+      <h3 class="card-title">Select Input Material & Run Simulation</h3>
+      <div class="form-inline" style="align-items:flex-end">
+        <div class="form-group">
+          <label>Bauxite Input (kg)</label>
+          <input type="number" id="bayerInput" value="500" min="1"/>
+        </div>
+        <button class="btn btn-primary" onclick="runBayer()">▶ Run Simulation</button>
+        <button class="btn btn-outline" onclick="resetBayer()">↺ Reset</button>
+      </div>
+    </div>
+    <div class="bayer-steps" id="bayerSteps"></div>
+    <div class="card" id="bayerOutputCard" style="display:none">
+      <h3 class="card-title">🏁 Final Simulation Output</h3>
+      <div id="bayerOutput"></div>
+    </div>
+  </section>
+
+  <!-- ── BY-PRODUCTS ── -->
+  <section id="sec-byproducts" class="section">
+    <h2 class="section-title">♻️ By-product Management</h2>
+    <div class="card">
+      <h3 class="card-title">Log New By-product</h3>
+      <div class="form-inline">
+        <div class="form-group">
+          <label>By-product Name</label>
+          <input type="text" id="bpName" placeholder="e.g. Red Mud"/>
+          <span class="error-msg" id="bpNameErr"></span>
+        </div>
+        <div class="form-group">
+          <label>Source Process</label>
+          <select id="bpSource">
+            <option>Bayer Process</option>
+            <option>Digestion</option>
+            <option>Calcination</option>
+            <option>Electrolysis</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity (kg)</label>
+          <input type="number" id="bpQty" placeholder="e.g. 200" min="1"/>
+          <span class="error-msg" id="bpQtyErr"></span>
+        </div>
+        <button class="btn btn-primary" onclick="addByproduct()">+ Log By-product</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">By-product Register</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Source</th><th>Quantity</th><th>Status</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody id="byproductsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ADMIN PANEL ── -->
+  <section id="sec-admin" class="section">
+    <h2 class="section-title">🛡️ Admin Panel</h2>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="adminTab('users',this)">👥 Users</button>
+      <button class="tab-btn" onclick="adminTab('materials',this)">🪨 Materials</button>
+    </div>
+    <!-- Users tab -->
+    <div id="adminUsers" class="tab-panel active">
+      <div class="card">
+        <h3 class="card-title">Registered Users</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Action</th></tr></thead>
+            <tbody id="adminUsersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- Materials tab -->
+    <div id="adminMaterials" class="tab-panel" style="display:none">
+      <div class="card">
+        <h3 class="card-title">All Materials</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Name</th><th>Type</th><th>Qty</th><th>Unit</th><th>Added By</th><th>Date</th></tr></thead>
+            <tbody id="adminMatTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main><!-- end main-content -->
+
+<script src="script.js"></script>
+<script>
+/* =====================================================
+   dashboard.html inline JS
+   ===================================================== */
+
+// ---- Guard & bootstrap ----
+const CU = requireAuth();
+seedSampleData();
+
+// Show/hide admin nav
+if (CU.role === 'admin') document.getElementById('adminNavLink').style.display = 'flex';
+
+// Set topbar user pill
+document.getElementById('topbarUser').innerHTML =
+  `<span class="user-pill">${CU.name[0].toUpperCase()}</span> ${CU.name}`;
+
+// ---- Section navigation ----
+function showSection(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('topbarTitle').textContent =
+    { dashboard:'Dashboard', materials:'Raw Materials', prediction:'Yield Prediction',
+      bayer:'Bayer Process', byproducts:'By-products', admin:'Admin Panel' }[name] || name;
+  // Populate on switch
+  if (name==='materials')  renderMaterials();
+  if (name==='byproducts') renderByproducts();
+  if (name==='prediction') populatePredMaterials();
+  if (name==='admin')      renderAdmin();
+}
+
+// Sidebar toggle (mobile)
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ---- DASHBOARD STATS ----
+function renderDashboard() {
+  const mats = getMaterials();
+  const bps  = getByproducts();
+  const users= getUsers();
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-icon" style="background:#e0f2fe">🪨</div>
+      <div><div class="stat-num">${mats.length}</div><div class="stat-label">Materials</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#d1fae5">♻️</div>
+      <div><div class="stat-num">${bps.length}</div><div class="stat-label">By-products</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#ede9fe">👥</div>
+      <div><div class="stat-num">${users.length}</div><div class="stat-label">Users</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#fef3c7">✅</div>
+      <div><div class="stat-num">${bps.filter(b=>b.status==='processed').length}</div><div class="stat-label">Processed</div></div></div>
+  `;
+
+  document.getElementById('userInfoCard').innerHTML = `
+    <h3 class="card-title">Your Profile</h3>
+    <div class="profile-info">
+      <div class="avatar-big">${CU.name[0].toUpperCase()}</div>
+      <table class="info-table">
+        <tr><td>Name</td><td><strong>${CU.name}</strong></td></tr>
+        <tr><td>Email</td><td>${CU.email}</td></tr>
+        <tr><td>Role</td><td><span class="badge badge-blue">${CU.role}</span></td></tr>
+        <tr><td>Status</td><td><span class="badge badge-green">${CU.status}</span></td></tr>
+        <tr><td>Joined</td><td>${fmtDate(CU.joined)}</td></tr>
+      </table>
+    </div>
+  `;
+
+  // Recent activity (last 5 materials + byproducts combined)
+  const activity = [
+    ...mats.map(m => ({ time: m.date, text: `Material <strong>${m.name}</strong> added (${m.quantity} ${m.unit})` })),
+    ...bps.map(b  => ({ time: b.date, text: `By-product <strong>${b.name}</strong> logged from ${b.source}` }))
+  ].sort((a,b)=>b.time-a.time).slice(0,6);
+
+  document.getElementById('activityList').innerHTML =
+    activity.map(a => `<li><span class="act-time">${fmtDate(a.time)}</span> ${a.text}</li>`).join('');
+}
+
+// ---- RAW MATERIALS ----
+function renderMaterials() {
+  const mats = getMaterials();
+  const tbody = document.getElementById('materialsTbody');
+  tbody.innerHTML = mats.length === 0
+    ? `<tr><td colspan="7" class="empty-row">No materials added yet.</td></tr>`
+    : mats.map((m,i)=>`
+        <tr>
+          <td>${i+1}</td>
+          <td>${m.name}</td>
+          <td><span class="badge badge-type">${m.type}</span></td>
+          <td>${m.quantity} ${m.unit}</td>
+          <td>${m.addedBy}</td>
+          <td>${fmtDate(m.date)}</td>
+          <td><button class="btn btn-danger-sm" onclick="deleteMaterial('${m.id}')">🗑</button></td>
+        </tr>`).join('');
+}
+
+function addMaterial() {
+  const name = document.getElementById('matName').value.trim();
+  const type = document.getElementById('matType').value;
+  const qty  = parseFloat(document.getElementById('matQty').value);
+  const unit = document.getElementById('matUnit').value;
+  let ok = true;
+  clearErrors(['matNameErr','matQtyErr']);
+  if (!name) { showError('matNameErr','Name required.'); ok=false; }
+  if (!qty || qty<=0) { showError('matQtyErr','Valid quantity required.'); ok=false; }
+  if (!ok) return;
+  const mats = getMaterials();
+  mats.push({ id:uid(), name, type, quantity:qty, unit, addedBy:CU.name, date:Date.now() });
+  saveMaterials(mats);
+  document.getElementById('matName').value='';
+  document.getElementById('matQty').value='';
+  renderMaterials();
+  renderDashboard();
+  alert(`✅ "${name}" added to inventory.`);
+}
+
+function deleteMaterial(id) {
+  if (!confirm('Delete this material?')) return;
+  saveMaterials(getMaterials().filter(m=>m.id!==id));
+  renderMaterials();
+  renderDashboard();
+}
+
+// ---- YIELD PREDICTION ----
+function populatePredMaterials() {
+  const sel = document.getElementById('predMaterial');
+  const mats = getMaterials();
+  sel.innerHTML = mats.length===0
+    ? '<option>No materials — add some first</option>'
+    : mats.map(m=>`<option value="${m.id}">${m.name} (${m.quantity} ${m.unit})</option>`).join('');
+}
+
+function calcYield() {
+  const mats     = getMaterials();
+  const matId    = document.getElementById('predMaterial').value;
+  const mat      = mats.find(m=>m.id===matId);
+  if (!mat) { alert('Select a valid material.'); return; }
+  const eff      = parseFloat(document.getElementById('predEff').value)/100;
+  const alumina  = parseFloat(document.getElementById('predAlumina').value)/100;
+  const loss     = parseFloat(document.getElementById('predLoss').value)/100;
+
+  // Formula: Aluminum Yield = quantity × alumina_content × process_efficiency × (1 - loss_factor)
+  const aluminaKg   = mat.quantity * alumina;
+  const aluminumRaw = aluminaKg * 0.529;          // Al2O3 → Al conversion factor ~52.9%
+  const afterEff    = aluminumRaw * eff;
+  const finalYield  = afterEff * (1 - loss);
+
+  document.getElementById('yieldResult').innerHTML = `
+    <div class="yield-cards">
+      <div class="yield-item"><span>Input Material</span><strong>${mat.name}</strong></div>
+      <div class="yield-item"><span>Input Quantity</span><strong>${mat.quantity} ${mat.unit}</strong></div>
+      <div class="yield-item"><span>Alumina Extracted</span><strong>${aluminaKg.toFixed(2)} kg</strong></div>
+      <div class="yield-item"><span>Theoretical Al</span><strong>${aluminumRaw.toFixed(2)} kg</strong></div>
+      <div class="yield-item"><span>After Efficiency (${(eff*100).toFixed(0)}%)</span><strong>${afterEff.toFixed(2)} kg</strong></div>
+      <div class="yield-item highlight"><span>🏆 Final Predicted Yield</span><strong>${finalYield.toFixed(2)} kg</strong></div>
+      <div class="yield-item"><span>Recovery Rate</span><strong>${((finalYield/mat.quantity)*100).toFixed(1)}%</strong></div>
+    </div>
+  `;
+}
+
+// ---- BAYER PROCESS SIMULATION ----
+const bayerStepsData = [
+  { icon:'⛏️', title:'Step 1: Mining & Crushing',       desc:'Bauxite ore is mined and crushed into fine particles to increase surface area for chemical reactions.',              calc: q => ({ out: q*0.97,     label:'Crushed Bauxite' }) },
+  { icon:'🧪', title:'Step 2: Digestion',               desc:'Crushed bauxite is mixed with hot caustic soda (NaOH) solution at ~150°C. Alumina dissolves into sodium aluminate.', calc: q => ({ out: q*0.40,     label:'Sodium Aluminate Solution' }) },
+  { icon:'🧹', title:'Step 3: Clarification',           desc:'Red mud (silica & iron residues) settles and is separated from the sodium aluminate liquor by filtration.',          calc: q => ({ out: q*0.98,     label:'Clarified Liquor' }) },
+  { icon:'❄️', title:'Step 4: Precipitation',          desc:'The liquor is cooled and seeded with alumina crystals. Aluminium hydroxide Al(OH)₃ precipitates out.',               calc: q => ({ out: q*0.52,     label:'Al(OH)₃ Crystals' }) },
+  { icon:'🔥', title:'Step 5: Calcination',             desc:'Aluminium hydroxide is heated to ~1000°C in a rotary kiln, removing water to form alumina (Al₂O₃).',               calc: q => ({ out: q*0.529,    label:'Alumina Al₂O₃' }) },
+  { icon:'⚡', title:'Step 6: Hall-Héroult Electrolysis','desc':'Alumina is dissolved in molten cryolite and electrolysed at ~960°C. Pure molten aluminium is tapped off.',       calc: q => ({ out: q*0.526,    label:'Molten Aluminium' }) },
+  { icon:'🧊', title:'Step 7: Casting & Solidification','desc':'Molten aluminium is cast into ingots, billets or slabs and cooled for storage or transport.',                      calc: q => ({ out: q*0.998,    label:'Aluminium Ingots (final)' }) },
+];
+
+let bayerRunning = false;
+
+async function runBayer() {
+  if (bayerRunning) return;
+  const inputKg = parseFloat(document.getElementById('bayerInput').value);
+  if (!inputKg || inputKg <= 0) { alert('Enter a valid bauxite input amount.'); return; }
+  bayerRunning = true;
+
+  const container  = document.getElementById('bayerSteps');
+  const outputCard = document.getElementById('bayerOutputCard');
+  container.innerHTML = '';
+  outputCard.style.display = 'none';
+
+  let current = inputKg;
+
+  for (let i = 0; i < bayerStepsData.length; i++) {
+    const step = bayerStepsData[i];
+    const res  = step.calc(current);
+
+    await delay(600);
+
+    const div = document.createElement('div');
+    div.className = 'bayer-step-card';
+    div.innerHTML = `
+      <div class="bayer-step-header">
+        <span class="bayer-step-icon">${step.icon}</span>
+        <div>
+          <div class="bayer-step-title">${step.title}</div>
+          <div class="bayer-step-desc">${step.desc}</div>
+        </div>
+        <div class="bayer-step-output">
+          <span class="bayer-in">In: ${current.toFixed(2)} kg</span>
+          <span class="bayer-arrow">→</span>
+          <span class="bayer-out">Out: ${res.out.toFixed(2)} kg ${res.label}</span>
+        </div>
+      </div>
+      <div class="bayer-progress-wrap">
+        <div class="bayer-progress-bar" style="width:0%" data-pct="${(res.out/current*100).toFixed(1)}"></div>
+      </div>
+    `;
+    container.appendChild(div);
+
+    // Animate progress bar
+    await delay(50);
+    div.querySelector('.bayer-progress-bar').style.width = (res.out/current*100).toFixed(1) + '%';
+
+    current = res.out;
+    // Connect arrow between steps
+    if (i < bayerStepsData.length - 1) {
+      const arrow = document.createElement('div');
+      arrow.className = 'bayer-connector';
+      arrow.textContent = '▼';
+      container.appendChild(arrow);
+    }
+  }
+
+  // Final output
+  await delay(400);
+  outputCard.style.display = 'block';
+  document.getElementById('bayerOutput').innerHTML = `
+    <div class="yield-cards">
+      <div class="yield-item"><span>Bauxite Input</span><strong>${inputKg.toFixed(2)} kg</strong></div>
+      <div class="yield-item highlight"><span>🏆 Final Aluminium Output</span><strong>${current.toFixed(2)} kg</strong></div>
+      <div class="yield-item"><span>Overall Recovery</span><strong>${((current/inputKg)*100).toFixed(2)}%</strong></div>
+      <div class="yield-item"><span>By-product Red Mud (est.)</span><strong>${(inputKg*0.55).toFixed(2)} kg</strong></div>
+    </div>
+  `;
+
+  bayerRunning = false;
+}
+
+function resetBayer() {
+  document.getElementById('bayerSteps').innerHTML = '';
+  document.getElementById('bayerOutputCard').style.display = 'none';
+  bayerRunning = false;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ---- BY-PRODUCTS ----
+function renderByproducts() {
+  const bps   = getByproducts();
+  const tbody = document.getElementById('byproductsTbody');
+  tbody.innerHTML = bps.length === 0
+    ? `<tr><td colspan="7" class="empty-row">No by-products logged yet.</td></tr>`
+    : bps.map((b,i)=>`
+        <tr>
+          <td>${i+1}</td>
+          <td>${b.name}</td>
+          <td>${b.source}</td>
+          <td>${b.quantity} ${b.unit||'kg'}</td>
+          <td>
+            <select class="badge-select ${b.status==='processed'?'sel-green':'sel-orange'}"
+              onchange="updateBPStatus('${b.id}',this.value,this)">
+              <option value="pending"   ${b.status==='pending'  ?'selected':''}>Pending</option>
+              <option value="processed" ${b.status==='processed'?'selected':''}>Processed</option>
+              <option value="disposed"  ${b.status==='disposed' ?'selected':''}>Disposed</option>
+            </select>
+          </td>
+          <td>${fmtDate(b.date)}</td>
+          <td><button class="btn btn-danger-sm" onclick="deleteByproduct('${b.id}')">🗑</button></td>
+        </tr>`).join('');
+}
+
+function addByproduct() {
+  const name = document.getElementById('bpName').value.trim();
+  const src  = document.getElementById('bpSource').value;
+  const qty  = parseFloat(document.getElementById('bpQty').value);
+  let ok = true;
+  clearErrors(['bpNameErr','bpQtyErr']);
+  if (!name) { showError('bpNameErr','Name required.'); ok=false; }
+  if (!qty||qty<=0) { showError('bpQtyErr','Valid quantity required.'); ok=false; }
+  if (!ok) return;
+  const bps = getByproducts();
+  bps.push({ id:uid(), name, source:src, quantity:qty, unit:'kg', status:'pending', date:Date.now() });
+  saveByproducts(bps);
+  document.getElementById('bpName').value='';
+  document.getElementById('bpQty').value='';
+  renderByproducts();
+  renderDashboard();
+  alert(`✅ By-product "${name}" logged.`);
+}
+
+function updateBPStatus(id, newStatus, sel) {
+  const bps = getByproducts();
+  const bp  = bps.find(b=>b.id===id);
+  if (bp) { bp.status=newStatus; saveByproducts(bps); }
+  sel.className = `badge-select ${newStatus==='processed'?'sel-green':newStatus==='disposed'?'sel-red':'sel-orange'}`;
+}
+
+function deleteByproduct(id) {
+  if (!confirm('Delete this by-product record?')) return;
+  saveByproducts(getByproducts().filter(b=>b.id!==id));
+  renderByproducts();
+  renderDashboard();
+}
+
+// ---- ADMIN PANEL ----
+function renderAdmin() {
+  if (CU.role !== 'admin') return;
+  renderAdminUsers();
+  renderAdminMaterials();
+}
+
+function renderAdminUsers() {
+  const users = getUsers();
+  document.getElementById('adminUsersTbody').innerHTML =
+    users.map((u,i)=>`
+      <tr>
+        <td>${i+1}</td>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td>${u.role}</td>
+        <td><span class="badge ${u.status==='approved'?'badge-green':u.status==='rejected'?'badge-red':'badge-orange'}">${u.status}</span></td>
+        <td>${fmtDate(u.joined)}</td>
+        <td>
+          ${u.status==='pending' ? `
+            <button class="btn btn-success-sm" onclick="approveUser('${u.id}')">✔ Approve</button>
+            <button class="btn btn-danger-sm"  onclick="rejectUser('${u.id}')">✖ Reject</button>` :
+          u.status==='approved' ? `<button class="btn btn-danger-sm" onclick="rejectUser('${u.id}')">✖ Reject</button>` :
+          `<button class="btn btn-success-sm" onclick="approveUser('${u.id}')">✔ Approve</button>`}
+        </td>
+      </tr>`).join('');
+}
+
+function approveUser(id) {
+  const users = getUsers();
+  const u = users.find(u=>u.id===id);
+  if (u) { u.status='approved'; saveUsers(users); }
+  renderAdminUsers();
+}
+
+function rejectUser(id) {
+  const users = getUsers();
+  const u = users.find(u=>u.id===id);
+  if (u) { u.status='rejected'; saveUsers(users); }
+  renderAdminUsers();
+}
+
+function renderAdminMaterials() {
+  const mats = getMaterials();
+  document.getElementById('adminMatTbody').innerHTML =
+    mats.map((m,i)=>`
+      <tr>
+        <td>${i+1}</td><td>${m.name}</td>
+        <td><span class="badge badge-blue">${m.type}</span></td>
+        <td>${m.quantity}</td><td>${m.unit}</td>
+        <td>${m.addedBy}</td><td>${fmtDate(m.date)}</td>
+      </tr>`).join('');
+}
+
+function adminTab(name, el) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
+  el.classList.add('active');
+  document.getElementById('admin'+name[0].toUpperCase()+name.slice(1)).style.display='block';
+}
+
+// ---- INIT ----
+renderDashboard();
+</script>
+</body>
+</html>
